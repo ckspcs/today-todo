@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>오늘 할 일</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+    background: #f3f4f8;
+    color: #222;
+    display: flex;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    padding: 24px 20px;
+    align-self: flex-start;
+  }
+  .date { font-size: 15px; color: #6b7280; margin: 0 0 4px; }
+  h1 { font-size: 26px; margin: 0 0 20px; }
+  form { display: flex; gap: 8px; margin-bottom: 16px; }
+  input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px; /* 휴대폰에서 자동 확대 방지 */
+    padding: 12px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 10px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: #4f46e5; }
+  button.add {
+    font-size: 16px;
+    padding: 0 18px;
+    border: none;
+    border-radius: 10px;
+    background: #4f46e5;
+    color: #fff;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  button.add:active { background: #4338ca; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 4px;
+    border-bottom: 1px solid #f0f0f3;
+  }
+  li input[type="checkbox"] { width: 22px; height: 22px; flex-shrink: 0; accent-color: #4f46e5; cursor: pointer; }
+  li .text { flex: 1; font-size: 16px; word-break: break-all; }
+  li.done .text { text-decoration: line-through; color: #9ca3af; }
+  button.del {
+    border: none;
+    background: #fee2e2;
+    color: #b91c1c;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .empty { text-align: center; color: #9ca3af; padding: 24px 0; }
+  .count { margin-top: 16px; text-align: right; color: #4b5563; font-size: 15px; }
+  .count strong { color: #4f46e5; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <p class="date" id="date"></p>
+    <h1>오늘 할 일</h1>
+
+    <form id="form">
+      <input type="text" id="input" placeholder="할 일을 입력하세요" autocomplete="off">
+      <button type="submit" class="add">추가</button>
+    </form>
+
+    <ul id="list"></ul>
+    <p class="empty" id="empty">아직 할 일이 없어요.</p>
+    <p class="count">남은 할 일 <strong id="count">0</strong>개</p>
+  </main>
+
+<script>
+  const STORAGE_KEY = "today-todos";
+  const days = ["일", "월", "화", "수", "목", "금", "토"];
+  const now = new Date();
+  document.getElementById("date").textContent =
+    `${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일 ${days[now.getDay()]}요일`;
+
+  const form = document.getElementById("form");
+  const input = document.getElementById("input");
+  const list = document.getElementById("list");
+  const empty = document.getElementById("empty");
+  const count = document.getElementById("count");
+
+  let todos = [];
+  try { todos = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch (e) { todos = []; }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(todos));
+  }
+
+  function render() {
+    list.innerHTML = "";
+    todos.forEach((todo) => {
+      const li = document.createElement("li");
+      if (todo.done) li.classList.add("done");
+
+      const check = document.createElement("input");
+      check.type = "checkbox";
+      check.checked = todo.done;
+      check.addEventListener("change", () => {
+        todo.done = check.checked;
+        save(); render();
+      });
+
+      const text = document.createElement("span");
+      text.className = "text";
+      text.textContent = todo.text;
+
+      const del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "삭제";
+      del.addEventListener("click", () => {
+        todos = todos.filter((t) => t.id !== todo.id);
+        save(); render();
+      });
+
+      li.append(check, text, del);
+      list.appendChild(li);
+    });
+
+    empty.style.display = todos.length ? "none" : "block";
+    count.textContent = todos.filter((t) => !t.done).length;
+  }
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault(); // Enter 키와 추가 버튼 모두 여기로 옵니다
+    const value = input.value.trim();
+    if (!value) return;
+    todos.push({ id: Date.now(), text: value, done: false });
+    input.value = "";
+    input.focus();
+    save(); render();
+  });
+
+  render();
+</script>
+</body>
+</html>
